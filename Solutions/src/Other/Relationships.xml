@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<EntityRelationships xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <EntityRelationship Name="business_unit_ya_bookmark" />
+  <EntityRelationship Name="business_unit_ya_tag" />
+  <EntityRelationship Name="lk_ya_bookmark_createdby" />
+  <EntityRelationship Name="lk_ya_bookmark_modifiedby" />
+  <EntityRelationship Name="lk_ya_tag_createdby" />
+  <EntityRelationship Name="lk_ya_tag_modifiedby" />
+  <EntityRelationship Name="owner_ya_bookmark" />
+  <EntityRelationship Name="owner_ya_tag" />
+  <EntityRelationship Name="team_ya_bookmark" />
+  <EntityRelationship Name="team_ya_tag" />
+  <EntityRelationship Name="user_ya_bookmark" />
+  <EntityRelationship Name="user_ya_tag" />
+  <EntityRelationship Name="ya_Bookmark_ya_Bookmark_ya_Tag" />
+</EntityRelationships>

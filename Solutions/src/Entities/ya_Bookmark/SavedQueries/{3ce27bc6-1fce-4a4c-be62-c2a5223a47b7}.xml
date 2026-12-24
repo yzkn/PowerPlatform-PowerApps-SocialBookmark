@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>0</isdefault>
+    <savedqueryid>{3ce27bc6-1fce-4a4c-be62-c2a5223a47b7}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="ya_uri" select="1" icon="1" preview="1">
+        <row name="result" id="ya_bookmarkid">
+          <cell name="ya_uri" width="300" />
+          <cell name="createdon" width="125" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="ya_bookmark">
+          <attribute name="ya_bookmarkid" />
+          <attribute name="ya_uri" />
+          <attribute name="createdon" />
+          <order attribute="ya_uri" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="1" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="非アクティブなBookmarks" languagecode="1041" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

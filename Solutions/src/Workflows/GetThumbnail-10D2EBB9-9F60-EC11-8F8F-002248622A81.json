@@ -1,0 +1,192 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedcommondataserviceforapps_nishijima"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "行が追加されたとき、または_URL_が変更されたとき": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "ya_bookmark",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "ya_uri"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "URL_を整える": {
+          "type": "Compose",
+          "runAfter": {},
+          "inputs": "@trim(coalesce(triggerOutputs()?['body/ya_uri'], ''))"
+        },
+        "URL_の形式を確認する": {
+          "type": "If",
+          "runAfter": {
+            "URL_を整える": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "or": [
+              {
+                "startsWith": [
+                  "@toLower(outputs('URL_を整える'))",
+                  "http://"
+                ]
+              },
+              {
+                "startsWith": [
+                  "@toLower(outputs('URL_を整える'))",
+                  "https://"
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "HTTP": {
+              "runAfter": {},
+              "type": "Http",
+              "inputs": {
+                "method": "GET",
+                "uri": "https://image.thum.io/get/png/@{outputs('URL_を整える')}",
+                "retryPolicy": {
+                  "type": "fixed",
+                  "count": 2,
+                  "interval": "PT10S"
+                }
+              },
+              "limit": {
+                "timeout": "PT2M"
+              }
+            },
+            "画像を取得できたか確認する": {
+              "type": "If",
+              "runAfter": {
+                "HTTP": [
+                  "Succeeded",
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@outputs('HTTP')?['statusCode']",
+                      200
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@startsWith(toLower(coalesce(outputs('HTTP')?['headers']?['Content-Type'], '')), 'image/')",
+                      true
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "ファイルまたは画像をアップロードする": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateEntityFileImageFieldContent",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "ya_bookmarks",
+                      "recordId": "@triggerOutputs()?['body/ya_bookmarkid']",
+                      "fileImageFieldName": "ya_thumbnail",
+                      "item": "@base64ToBinary(outputs('HTTP')?['body/$content'])",
+                      "x-ms-file-name": "thumbnail.png"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "取得できなかったのでサムネイルを空にする": {
+                    "type": "OpenApiConnection",
+                    "runAfter": {},
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps",
+                        "operationId": "UpdateOnlyRecord",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
+                      "parameters": {
+                        "entityName": "ya_bookmarks",
+                        "recordId": "@triggerOutputs()?['body/ya_bookmarkid']",
+                        "item": {
+                          "ya_thumbnail": null
+                        }
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "URL_でないのでサムネイルを空にする": {
+                "type": "OpenApiConnection",
+                "runAfter": {},
+                "inputs": {
+                  "host": {
+                    "connectionName": "shared_commondataserviceforapps",
+                    "operationId": "UpdateOnlyRecord",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  },
+                  "parameters": {
+                    "entityName": "ya_bookmarks",
+                    "recordId": "@triggerOutputs()?['body/ya_bookmarkid']",
+                    "item": {
+                      "ya_thumbnail": null
+                    }
+                  },
+                  "authentication": "@parameters('$authentication')"
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputs": {}
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}
